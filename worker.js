@@ -926,6 +926,12 @@ export default {
         assetRequest = new Request(new URL('/privacy-policy', request.url), request);
       }
 
+      // 301 redirect legacy /blog/<slug>.html URLs to clean /blog/<slug> canonicals
+      if (cleanPath.startsWith('/blog/') && cleanPath.toLowerCase().endsWith('.html')) {
+        const targetUrl = new URL(cleanPath.slice(0, -5) + url.search, request.url);
+        return Response.redirect(targetUrl.toString(), 301);
+      }
+
       // If it's a blog post request, check dynamic KV posts first so edits/deletes apply to all dispatches
       if (cleanPath.startsWith('/blog/') && env.BLOG_KV) {
         await ensureDefaultPostsSeeded();
@@ -939,7 +945,24 @@ export default {
           try {
             const post = JSON.parse(postRaw);
             const safeSlug = encodeURIComponent(post.slug || slug);
+            const rawTitle = String(post.title || '').trim();
+            const withBrand = `${rawTitle} | CAD PI`;
+            const colonBase = rawTitle.includes(':') ? rawTitle.split(':')[0].trim() : '';
+            const seoTitleStr =
+              withBrand.length <= 70
+                ? withBrand
+                : colonBase.length >= 25 && `${colonBase} | CAD PI`.length <= 70
+                  ? `${colonBase} | CAD PI`
+                  : rawTitle.slice(0, 58).replace(/\s+\S*$/, '').replace(/[,;:-]$/, '').trim() + ' | CAD PI';
+            const rawExcerpt = String(post.excerpt || rawTitle).replace(/\s+/g, ' ').trim();
+            const seoDescStr =
+              rawExcerpt.length <= 158
+                ? rawExcerpt
+                : rawExcerpt.slice(0, 155).replace(/\s+\S*$/, '').replace(/[,;:-]$/, '').trim() + '...';
+
             const safeTitle = escapeHtml(post.title);
+            const safeSeoTitle = escapeHtml(seoTitleStr);
+            const safeSeoDesc = escapeHtml(seoDescStr);
             const safeExcerpt = escapeHtml(post.excerpt || post.title);
             const safeCategory = escapeHtml(post.category || 'Briefing');
             const safeDate = escapeHtml(post.date || '');
@@ -953,7 +976,7 @@ export default {
               '@context': 'https://schema.org',
               '@type': 'BlogPosting',
               headline: post.title || '',
-              url: `https://cadprivateinvestigations.com/blog/${safeSlug}.html`,
+              url: `https://cadprivateinvestigations.com/blog/${safeSlug}`,
               datePublished: post.date || '',
               author: {
                 '@type': 'Person',
@@ -971,46 +994,46 @@ export default {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${safeTitle} | Compitiello &amp; Donofrio PI</title>
-  <meta name="description" content="${safeExcerpt}">
+  <title>${safeSeoTitle}</title>
+  <meta name="description" content="${safeSeoDesc}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="canonical" href="https://cadprivateinvestigations.com/blog/${safeSlug}.html">
-  <link rel="icon" type="image/x-icon" href="../favicon.ico">
-  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16x16.png">
+  <link rel="canonical" href="https://cadprivateinvestigations.com/blog/${safeSlug}">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
   <meta property="og:title" content="${safeTitle}">
   <meta property="og:description" content="${safeExcerpt}">
   <meta property="og:image" content="https://cadprivateinvestigations.com/assets/hero_background_desert.jpg">
   <meta property="og:type" content="article">
-  <meta property="og:url" content="https://cadprivateinvestigations.com/blog/${safeSlug}.html">
+  <meta property="og:url" content="https://cadprivateinvestigations.com/blog/${safeSlug}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="../index.css?v=1.2.3">
+  <link rel="stylesheet" href="/index.css?v=1.2.3">
   <script type="application/ld+json">${structuredDataJson}</script>
 </head>
 <body>
   <header class="global-header">
     <div id="scroll-progress" class="scroll-progress-bar" aria-hidden="true"></div>
     <div class="header-container">
-      <a href="../index.html#home" class="logo" aria-label="Compitiello &amp; Donofrio Private Investigations Home">
-        <img src="../assets/logo_horizontal_v7.png" alt="Compitiello &amp; Donofrio Private Investigations Logo" class="logo-img">
+      <a href="/#home" class="logo" aria-label="Compitiello &amp; Donofrio Private Investigations Home">
+        <img src="/assets/logo_horizontal_v7.png" alt="Compitiello &amp; Donofrio Private Investigations Logo" class="logo-img">
       </a>
       <nav id="main-navigation" class="nav-menu">
         <ul class="nav-list">
-          <li><a href="../index.html#home" class="nav-link">Home</a></li>
-          <li><a href="../index.html#about" class="nav-link">Our Difference</a></li>
-          <li><a href="../index.html#services" class="nav-link">Our Services</a></li>
-          <li><a href="../index.html#testimonials" class="nav-link">Reviews</a></li>
-          <li><a href="../index.html#team" class="nav-link">Our Team</a></li>
-          <li><a href="../blog.html" class="nav-link active">Blog</a></li>
-          <li><a href="../index.html#contact" class="nav-link">Contact Us</a></li>
+          <li><a href="/#home" class="nav-link">Home</a></li>
+          <li><a href="/#about" class="nav-link">Our Difference</a></li>
+          <li><a href="/#services" class="nav-link">Our Services</a></li>
+          <li><a href="/#testimonials" class="nav-link">Reviews</a></li>
+          <li><a href="/#team" class="nav-link">Our Team</a></li>
+          <li><a href="/blog" class="nav-link active">Blog</a></li>
+          <li><a href="/#contact" class="nav-link">Contact Us</a></li>
         </ul>
       </nav>
       <div class="header-actions">
-        <a href="../index.html#contact" class="btn btn-gold btn-header">Schedule A Free Consultation</a>
+        <a href="/#contact" class="btn btn-gold btn-header">Schedule A Free Consultation</a>
         <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle between Day and Night mode">
           <i class="fa-solid fa-sun sun-icon" aria-hidden="true"></i>
           <i class="fa-solid fa-moon moon-icon" aria-hidden="true"></i>
@@ -1027,9 +1050,9 @@ export default {
     <article class="section-container" style="padding-top: calc(var(--header-height) + 2.5rem); padding-bottom: 4rem;">
       <div style="max-width: 860px; margin: 0 auto;">
         <nav class="blog-breadcrumb" aria-label="Breadcrumb navigation">
-          <a href="../index.html">Home</a>
+          <a href="/">Home</a>
           <span aria-hidden="true">/</span>
-          <a href="../blog.html">Blog &amp; Dispatches</a>
+          <a href="/blog">Blog &amp; Dispatches</a>
           <span aria-hidden="true">/</span>
           <span aria-current="page">${safeTitle}</span>
         </nav>
@@ -1059,8 +1082,8 @@ export default {
               Whether preparing for complex civil litigation, corporate fraud investigation, or surveillance, CAD Private Investigations provides federal-grade precision.
             </p>
             <div class="cta-box-actions" style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-              <a href="../index.html#contact" class="btn btn-gold modal-contact-btn">Schedule A Confidential Consultation</a>
-              <a href="../index.html#services" class="btn btn-outline">Explore Our Services</a>
+              <a href="/#contact" class="btn btn-gold modal-contact-btn">Schedule A Confidential Consultation</a>
+              <a href="/#services" class="btn btn-outline">Explore Our Services</a>
             </div>
           </div>
         </div>
@@ -1074,7 +1097,7 @@ export default {
       </div>
     </div>
   </footer>
-  <script src="../index.js?v=1.2.0"></script>
+  <script src="/index.js?v=1.2.0"></script>
 </body>
 </html>`;
             const dynHeaders = new Headers({ 'Content-Type': 'text/html; charset=utf-8' });

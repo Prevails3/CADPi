@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Active Nav Link Highlighting on Scroll ---
   const sections = document.querySelectorAll('section[id], header[id]');
   const navLinks = document.querySelectorAll('.nav-link');
-  const isBlogPage = window.location.pathname.endsWith('blog.html') || window.location.pathname.endsWith('/blog');
+  const isBlogPage = window.location.pathname.endsWith('blog.html') || window.location.pathname.endsWith('/blog') || window.location.pathname.endsWith('/blog/');
   
   window.addEventListener('scroll', () => {
     if (isBlogPage) return; // Keep "Blog" link highlighted on dedicated blog page
@@ -1586,7 +1586,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="blog-card-admin-strip">
         <span class="card-admin-tag"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Dispatch Controls</span>
         <div class="card-admin-actions">
-          <a href="admin.html?edit=${encodeURIComponent(post.slug)}" class="btn-card-edit" aria-label="Edit dispatch ${escapeHtml(post.title)}">
+          <a href="/admin?edit=${encodeURIComponent(post.slug)}" class="btn-card-edit" aria-label="Edit dispatch ${escapeHtml(post.title)}">
             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit
           </a>
           <button type="button" class="btn-card-delete" data-delete-slug="${escapeHtml(post.slug)}" aria-label="Delete dispatch ${escapeHtml(post.title)}">
@@ -1606,7 +1606,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>
       <h3 class="blog-card-title">
-        <a href="blog/${escapeHtml(post.slug)}.html" class="blog-card-link" data-open-slug="${escapeHtml(post.slug)}">
+        <a href="/blog/${escapeHtml(post.slug)}" class="blog-card-link" data-open-slug="${escapeHtml(post.slug)}">
           ${escapeHtml(post.title)}
         </a>
       </h3>
@@ -1812,7 +1812,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const permalinkEl = document.getElementById('blog-modal-permalink');
     if (permalinkEl) {
-      permalinkEl.href = `${window.location.origin}/blog/${encodeURIComponent(slug)}.html`;
+      permalinkEl.href = `${window.location.origin}/blog/${encodeURIComponent(slug)}`;
     }
 
     // Open native dialog
@@ -1919,7 +1919,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (isCopying || !currentSlug) return;
       isCopying = true;
 
-      const permalink = `${window.location.origin}/blog/${currentSlug}.html`;
+      const permalink = `${window.location.origin}/blog/${currentSlug}`;
 
       try {
         await navigator.clipboard.writeText(permalink);
@@ -1985,7 +1985,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <span><strong>Admin Mode Active:</strong> Authenticated as CAD PI Editor</span>
         </div>
         <div class="blog-admin-actions">
-          <a href="admin.html" class="btn-admin-action btn-admin-primary">
+          <a href="/admin" class="btn-admin-action btn-admin-primary">
             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Dispatch Studio
           </a>
           <button type="button" class="btn-admin-action btn-admin-outline" id="blog-admin-logout-btn">

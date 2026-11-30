@@ -28,8 +28,8 @@ SERVICES = [
         "name": "Asset Search & Hidden Accounts",
         "short_name": "Asset Search",
         "h1_title": "Asset Search, Hidden Accounts & Forensic Tracing",
-        "title_suffix": "Asset Search & Hidden Accounts | CAD Private Investigations",
-        "meta_desc_template": "Licensed {city_name}, {state_abbr} forensic asset search & bank account discovery firm. Uncovering hidden assets, offshore accounts, and corporate shells in {county_name}.",
+        "title_suffix": "Asset Search & Hidden Accounts | CAD PI",
+        "meta_desc_template": "Forensic {city_name}, {state_abbr} asset search & hidden account tracing. Uncovering undisclosed bank accounts, real estate, and shell LLCs in {area_label}.",
         "og_desc_template": "Federal-grade financial asset tracing in {city_name}, {state_abbr}. Uncovering hidden liquid accounts, undisclosed real estate, and shell companies for {county_name} litigation.",
         "icon": "fa-coins",
         "focus_summary": "Forensic financial profiling, hidden bank account discovery, brokerage searches, cryptocurrency tracing, and unmasking offshore trust structures for high-stakes litigation.",
@@ -44,8 +44,8 @@ SERVICES = [
         "name": "Corporate Due Diligence & Fraud Investigations",
         "short_name": "Corporate Vetting",
         "h1_title": "Corporate Due Diligence & Fraud Investigations",
-        "title_suffix": "Corporate Due Diligence & Fraud Investigations | CAD PI",
-        "meta_desc_template": "Federal-grade corporate due diligence and executive background vetting in {city_name}, {state_abbr}. Unmasking beneficial ownership and commercial fraud risk in {county_name}.",
+        "title_suffix": "Corporate Due Diligence & Vetting | CAD PI",
+        "meta_desc_template": "Federal-grade corporate due diligence & executive vetting in {city_name}, {state_abbr}. Unmasking beneficial owners and commercial fraud in {area_label}.",
         "og_desc_template": "Executive due diligence, partnership vetting, and fraud investigations in {city_name}, {state_abbr}. Unmasking shell corporations and commercial risk with federal investigative rigor.",
         "icon": "fa-building-shield",
         "focus_summary": "Comprehensive executive background checks, pre-M&A due diligence, corporate fraud investigation, internal embezzlement audits, and competitor intelligence gathering.",
@@ -60,8 +60,8 @@ SERVICES = [
         "name": "Judgment Recovery & Debt Tracing",
         "short_name": "Judgment Recovery",
         "h1_title": "Judgment Recovery, Debt Tracing & Asset Enforcement",
-        "title_suffix": "Judgment Recovery & Debt Tracing | CAD Private Investigations",
-        "meta_desc_template": "Enforce unpaid court judgments and arbitration awards in {city_name}, {state_abbr}. Locating debtor accounts, real estate, and fraudulent transfers in {county_name} courts.",
+        "title_suffix": "Judgment Recovery & Debt Tracing | CAD PI",
+        "meta_desc_template": "Post-judgment asset recovery & debt tracing in {city_name}, {state_abbr}. Locating attachable bank accounts, property, and debtor transfers in {area_label}.",
         "og_desc_template": "Turn paper judgments into recovered capital in {city_name}, {state_abbr}. Locating attachable debtor bank accounts, unencumbered real property, and fraudulent conveyances.",
         "icon": "fa-gavel",
         "focus_summary": "Post-judgment asset location, domestication of sister-state judgments under the UEFJA, bank garnishment targets, and identifying fraudulent asset transfers under UVTA.",
@@ -72,6 +72,16 @@ SERVICES = [
         "court_bullet_4": "Unencumbered Real & Personal Property Tracing: Pinpointing commercial real estate, heavy machinery, luxury vehicles, and intellectual property free of senior lien encumbrances."
     }
 ]
+
+def get_meta_area_label(city: Dict[str, Any], state: Dict[str, Any]) -> str:
+    county = city["county_name"]
+    if city["city_slug"] == "new-york-city":
+        return "all five NYC boroughs"
+    if city["city_slug"] == "hudson-valley":
+        return "the mid-Hudson Valley"
+    if county.lower() == city["city_name"].lower():
+        return f"greater {state['state_name']}"
+    return county
 
 def load_data():
     with open(DATA_FILE, "r", encoding="utf-8") as f:
@@ -252,7 +262,7 @@ def get_shared_header():
           <li><a href="/#services" class="nav-link">Our Services</a></li>
           <li><a href="/locations/" class="nav-link active">Locations</a></li>
           <li><a href="/#team" class="nav-link">Our Team</a></li>
-          <li><a href="/blog.html" class="nav-link">Blog</a></li>
+          <li><a href="/blog" class="nav-link">Blog</a></li>
           <li><a href="/#contact" class="nav-link">Contact Us</a></li>
         </ul>
       </nav>
@@ -419,12 +429,12 @@ def get_shared_footer():
         <div class="footer-links-col">
           <h3 class="footer-title">Practice Areas</h3>
           <ul class="footer-links">
-            <li><a href="/services/asset-tracing.html">Asset Tracing Hub</a></li>
-            <li><a href="/services/divorce-asset-investigations.html">Divorce Asset Tracing</a></li>
-            <li><a href="/services/judgment-enforcement-asset-recovery.html">Judgment Enforcement</a></li>
-            <li><a href="/services/corporate-vetting.html">Corporate Due Diligence</a></li>
-            <li><a href="/services/surveillance.html">Surveillance Operations</a></li>
-            <li><a href="/services/digital-forensics.html">Digital Forensics</a></li>
+            <li><a href="/services/asset-tracing">Asset Tracing Hub</a></li>
+            <li><a href="/services/divorce-asset-investigations">Divorce Asset Tracing</a></li>
+            <li><a href="/services/judgment-enforcement-asset-recovery">Judgment Enforcement</a></li>
+            <li><a href="/services/corporate-vetting">Corporate Due Diligence</a></li>
+            <li><a href="/services/surveillance">Surveillance Operations</a></li>
+            <li><a href="/services/digital-forensics">Digital Forensics</a></li>
           </ul>
         </div>
 
@@ -483,8 +493,9 @@ def get_shared_footer():
 
 def render_city_hub(state: Dict[str, Any], city: Dict[str, Any], all_states: List[Dict[str, Any]]) -> str:
     canonical_url = f"{BASE_URL}/locations/{state['state_slug']}/{city['city_slug']}/"
-    page_title = f"{city['city_name']} Private Investigator & Asset Tracing | CAD Private Investigations"
-    meta_desc = f"Licensed {city['city_name']} private investigator & forensic intelligence firm. Led by former federal supervisory special agents. Serving {city['city_name']}, {city['county_name']}, and {city['metro_name']}."
+    page_title = f"{city['city_name']} Private Investigator & Asset Tracing | CAD PI"
+    area_label = get_meta_area_label(city, state)
+    meta_desc = f"Licensed {city['city_name']}, {state['state_abbr']} private investigators led by former federal agents. Asset tracing, corporate vetting & surveillance in {area_label}."
     og_desc = f"Discreet, federal-grade private investigations in {city['city_name']}, {state['state_abbr']}. Asset search, corporate due diligence, surveillance, and court-admissible evidence."
     h1 = f"Licensed {city['city_name']} Private Investigators &amp; Forensic Intelligence"
 
@@ -702,9 +713,9 @@ def render_city_hub(state: Dict[str, Any], city: Dict[str, Any], all_states: Lis
 
             <div class="practice-feature-box">
               <h3 class="practice-feature-title">
-                <a href="/services/surveillance.html">Covert {city['city_name']} Surveillance Operations</a>
+                <a href="/services/surveillance">Covert {city['city_name']} Surveillance Operations</a>
               </h3>
-              <p class="practice-feature-desc">High-definition mobile, stationary, and aerial surveillance for corporate fraud, workers' compensation defense, child custody disputes, and infidelity investigations, fully compliant with {state['legal_context']['recording_statute']}. <a href="/services/surveillance.html" class="practice-feature-link">Learn More &rarr;</a></p>
+              <p class="practice-feature-desc">High-definition mobile, stationary, and aerial surveillance for corporate fraud, workers' compensation defense, child custody disputes, and infidelity investigations, fully compliant with {state['legal_context']['recording_statute']}. <a href="/services/surveillance" class="practice-feature-link">Learn More &rarr;</a></p>
             </div>
 
           </div>
@@ -752,7 +763,8 @@ def render_city_hub(state: Dict[str, Any], city: Dict[str, Any], all_states: Lis
 def render_service_page(state: Dict[str, Any], city: Dict[str, Any], service: Dict[str, Any], all_states: List[Dict[str, Any]]) -> str:
     canonical_url = f"{BASE_URL}/locations/{state['state_slug']}/{city['city_slug']}/{service['slug']}/"
     page_title = f"{city['city_name']} {service['title_suffix']}"
-    meta_desc = service["meta_desc_template"].format(city_name=city["city_name"], state_abbr=state["state_abbr"], county_name=city["county_name"])
+    area_label = get_meta_area_label(city, state)
+    meta_desc = service["meta_desc_template"].format(city_name=city["city_name"], state_abbr=state["state_abbr"], county_name=city["county_name"], area_label=area_label)
     og_desc = service["og_desc_template"].format(city_name=city["city_name"], state_abbr=state["state_abbr"], county_name=city["county_name"])
     h1 = f"{city['city_name']} {service['h1_title']}"
 
@@ -1042,7 +1054,7 @@ def render_service_page(state: Dict[str, Any], city: Dict[str, Any], service: Di
 def render_state_hub(state: Dict[str, Any], all_states: List[Dict[str, Any]]) -> str:
     canonical_url = f"{BASE_URL}/locations/{state['state_slug']}/"
     page_title = f"{state['state_name']} Private Investigators & Statewide Asset Tracing | CAD PI"
-    meta_desc = f"Federal-grade private investigations across {state['state_name']}. Statewide asset tracing, corporate due diligence, surveillance, and court-admissible evidence led by former federal special agents."
+    meta_desc = f"Licensed {state['state_name']} private investigations led by former federal agents. Statewide asset tracing, corporate due diligence, and court-admissible evidence."
     og_desc = f"Comprehensive private investigations across {state['state_name']}. Directed by former DHS/HSI supervisory special agents. AZ DPS Lic. #1616599."
     h1 = f"Licensed {state['state_name']} Private Investigators &amp; Statewide Forensic Operations"
 
@@ -1269,8 +1281,8 @@ def render_master_directory(all_states: List[Dict[str, Any]]) -> str:
     total_cities = sum(len(s["cities"]) for s in all_states)
     states_str = ", ".join([s["state_name"] for s in all_states[:-1]]) + f", and {all_states[-1]['state_name']}"
     canonical_url = f"{BASE_URL}/locations/"
-    page_title = "Service Locations & Nationwide Investigative Reach | CAD Private Investigations"
-    meta_desc = f"Explore CAD Private Investigations' multi-state practice hubs and localized investigative offices across {states_str}."
+    page_title = "Service Locations & Nationwide Investigative Hubs | CAD PI"
+    meta_desc = f"Explore CAD Private Investigations' multi-state practice hubs and local offices across {states_str}."
     og_desc = f"Federal-grade private investigations across {states_str}, and nationwide. Corporate HQ in Scottsdale, AZ."
     h1 = "CAD Private Investigations: Nationwide Practice Locations &amp; Regional Hubs"
 
@@ -1481,23 +1493,27 @@ def generate_sitemaps(all_states: List[Dict[str, Any]]):
     - sitemap-core.xml
     - sitemap-locations-az.xml
     - sitemap-locations-national.xml
-    - updates sitemap.xml
+    - updates sitemap.xml & public/sitemap.xml
     """
-    today = "2026-11-16"
+    today = "2026-11-30"
 
-    # 1. sitemap-core.xml
+    # 1. sitemap-core.xml (clean canonical URLs only, zero redirecting .html paths)
     core_urls = [
         ("/", "1.0", "weekly"),
         ("/locations/", "0.95", "weekly"),
-        ("/services/asset-tracing.html", "0.95", "weekly"),
-        ("/services/surveillance.html", "0.90", "monthly"),
-        ("/services/corporate-vetting.html", "0.90", "monthly"),
-        ("/services/digital-forensics.html", "0.90", "monthly"),
-        ("/services/divorce-asset-investigations.html", "0.90", "weekly"),
-        ("/services/judgment-enforcement-asset-recovery.html", "0.90", "weekly"),
-        ("/services/business-partner-asset-due-diligence.html", "0.90", "monthly"),
-        ("/blog.html", "0.85", "weekly"),
-        ("/privacy-policy.html", "0.50", "yearly"),
+        ("/services/asset-tracing", "0.95", "weekly"),
+        ("/services/surveillance", "0.90", "monthly"),
+        ("/services/corporate-vetting", "0.90", "monthly"),
+        ("/services/digital-forensics", "0.90", "monthly"),
+        ("/services/divorce-asset-investigations", "0.90", "weekly"),
+        ("/services/judgment-enforcement-asset-recovery", "0.90", "weekly"),
+        ("/services/business-partner-asset-due-diligence", "0.90", "monthly"),
+        ("/blog", "0.85", "weekly"),
+        ("/blog/tracing-hidden-assets-offshore-structures", "0.85", "monthly"),
+        ("/blog/arizona-surveillance-law-admissibility-standards", "0.85", "monthly"),
+        ("/blog/corporate-mergers-due-diligence-red-flags", "0.85", "monthly"),
+        ("/blog/digital-forensics-insider-threat-data-theft", "0.85", "monthly"),
+        ("/privacy-policy", "0.50", "yearly"),
     ]
 
     core_xml_lines = [
@@ -1597,9 +1613,12 @@ def generate_sitemaps(all_states: List[Dict[str, Any]]):
     with open("sitemap_index.xml", "w", encoding="utf-8") as f:
         f.write("\n".join(index_xml_lines))
 
-    # Also make sitemap.xml point to the sitemap index
+    # Also make sitemap.xml (and public/sitemap.xml) point to the sitemap index
     with open("sitemap.xml", "w", encoding="utf-8") as f:
         f.write("\n".join(index_xml_lines))
+    if os.path.isdir("public"):
+        with open(os.path.join("public", "sitemap.xml"), "w", encoding="utf-8") as f:
+            f.write("\n".join(index_xml_lines))
 
     print("Generated sitemap_index.xml, sitemap-core.xml, sitemap-locations-az.xml, sitemap-locations-national.xml, sitemap.xml")
 
@@ -1664,7 +1683,9 @@ def validate_all_generated_pages(generated_files: List[str]):
         if not title_m:
             errors.append(f"Missing title in {file_path}")
         else:
-            title = title_m.group(1).strip()
+            title = html.unescape(title_m.group(1).strip())
+            if len(title) > 70:
+                errors.append(f"Title exceeds 70 chars ({len(title)}): '{title}' in {file_path}")
             if title in titles:
                 errors.append(f"Duplicate title '{title}' in {file_path} and {titles[title]}")
             else:
@@ -1675,7 +1696,9 @@ def validate_all_generated_pages(generated_files: List[str]):
         if not desc_m:
             errors.append(f"Missing meta description in {file_path}")
         else:
-            desc = desc_m.group(1).strip()
+            desc = html.unescape(desc_m.group(1).strip())
+            if len(desc) > 160:
+                errors.append(f"Meta description exceeds 160 chars ({len(desc)}): '{desc}' in {file_path}")
             if desc in descriptions:
                 errors.append(f"Duplicate description in {file_path} and {descriptions[desc]}")
             else:
@@ -1736,11 +1759,13 @@ def main():
 
     generated_files = []
 
-    # 1. Master Directory: locations/index.html
+    # 1. Master Directory: locations/index.html (and mirror to root locations.html)
     master_html = render_master_directory(states)
     os.makedirs("locations", exist_ok=True)
     master_path = os.path.join("locations", "index.html")
     with open(master_path, "w", encoding="utf-8") as f:
+        f.write(master_html)
+    with open("locations.html", "w", encoding="utf-8") as f:
         f.write(master_html)
     generated_files.append(master_path)
 

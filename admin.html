@@ -582,13 +582,13 @@
   <!-- Admin Header -->
   <header class="admin-header">
     <div class="admin-header-container">
-      <a href="index.html#home" class="admin-brand">
+      <a href="/#home" class="admin-brand">
         <img src="assets/logo_horizontal_v7.png" alt="CAD Private Investigations Logo">
         <span class="admin-badge-title">Editorial Studio</span>
       </a>
 
       <div class="admin-nav-actions">
-        <a href="blog.html" target="_blank" class="btn btn-outline btn-sm">
+        <a href="/blog" target="_blank" class="btn btn-outline btn-sm">
           <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> View Live Blog
         </a>
         <button type="button" id="admin-logout-btn" class="btn btn-sm" style="display: none; background: rgba(239, 68, 68, 0.15); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.3);">
@@ -1728,7 +1728,7 @@
         // Update UI Banners & Actionable Labels
         if (editModeBanner) {
           editModeTitle.textContent = `"${post.title}"`;
-          editModeSlug.textContent = `(/blog/${post.slug}.html)`;
+          editModeSlug.textContent = `(/blog/${post.slug})`;
           editModeBanner.classList.add('visible');
         }
         if (createTabBtn) {
@@ -1948,7 +1948,7 @@
                     <button type="button" class="btn btn-outline btn-sm btn-edit-post" data-slug="${safeSlug}" aria-label="Edit ${safeTitle}" style="margin-right: 0.4rem; font-size: 0.75rem; border-color: rgba(212, 175, 55, 0.45); color: var(--accent-gold);">
                       <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Edit
                     </button>
-                    <a href="/blog/${encodeURIComponent(p.slug)}.html" target="_blank" class="btn btn-outline btn-sm" aria-label="Live Page for ${safeTitle}" style="margin-right: 0.4rem; font-size: 0.75rem;">
+                    <a href="/blog/${encodeURIComponent(p.slug)}" target="_blank" class="btn btn-outline btn-sm" aria-label="Live Page for ${safeTitle}" style="margin-right: 0.4rem; font-size: 0.75rem;">
                       <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Live Page
                     </a>
                     <button type="button" class="btn btn-sm btn-delete-post" data-slug="${safeSlug}" aria-label="Delete ${safeTitle}" style="background: rgba(239, 68, 68, 0.15); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.3); font-size: 0.75rem;">
