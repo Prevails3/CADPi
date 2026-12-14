@@ -234,13 +234,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const websiteUrlInput = document.getElementById('hp-website-url');
     const companyFaxInput = document.getElementById('hp-company-fax');
 
-    // Human verification elements (hCaptcha + Math Fallback)
+    // Human verification elements (single-step math check)
     const hcaptchaWrapper = document.getElementById('hcaptcha-wrapper');
-    const hcaptchaWidgetEl = document.getElementById('hcaptcha-widget');
-    const switchToMathBtn = document.getElementById('switch-to-math-btn');
     const mathFallbackEl = document.getElementById('math-captcha-fallback');
     const mathQuestionEl = document.getElementById('math-captcha-question');
-    const mathAnswerInput = document.getElementById('math-captcha-answer');
+    const mathAnswerInput = document.getElementById('math-captcha-input');
     const refreshMathBtn = document.getElementById('refresh-math-captcha');
     const captchaError = document.getElementById('captcha-error');
     const securityStatusEl = document.getElementById('form-security-status');
@@ -347,10 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return false;
     }
 
-    // 5. Human Verification (hCaptcha with Automatic Math Challenge Fallback)
-    let usingMathFallback = false;
-    let hcaptchaWidgetId = null;
-    let hcaptchaVerifiedToken = '';
+    // 5. Human Verification (Single-Step Math Check)
     let mathExpectedAnswer = null;
 
     function generateMathChallenge() {
@@ -367,30 +362,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    function activateMathFallback() {
-      usingMathFallback = true;
-      if (hcaptchaWrapper) {
-        hcaptchaWrapper.hidden = true;
-      }
-      if (mathFallbackEl) {
-        mathFallbackEl.hidden = false;
-      }
-      if (mathExpectedAnswer === null) {
-        generateMathChallenge();
-      }
+    if (hcaptchaWrapper) {
+      hcaptchaWrapper.hidden = true;
     }
-
+    if (mathFallbackEl) {
+      mathFallbackEl.hidden = false;
+    }
     generateMathChallenge();
-
-    if (switchToMathBtn) {
-      switchToMathBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (!e.isTrusted) return;
-        activateMathFallback();
-        if (captchaError) captchaError.textContent = '';
-        if (mathAnswerInput) mathAnswerInput.focus();
-      });
-    }
 
     if (refreshMathBtn) {
       refreshMathBtn.addEventListener('click', (e) => {
@@ -410,58 +388,6 @@ document.addEventListener('DOMContentLoaded', () => {
           mathAnswerInput.setAttribute('aria-invalid', 'false');
         }
       });
-    }
-
-    // Attempt to load hCaptcha script asynchronously; fall back to math challenge if blocked
-    if (hcaptchaWidgetEl) {
-      const sitekey = hcaptchaWidgetEl.getAttribute('data-sitekey') || '50b2fe65-b00b-4b9e-ad62-3ba471098be2';
-      let hcaptchaLoaded = false;
-
-      const fallbackTimer = setTimeout(() => {
-        if (!hcaptchaLoaded && (!window.hcaptcha || hcaptchaWidgetId === null)) {
-          activateMathFallback();
-        }
-      }, 3000);
-
-      window.__cadpiHCaptchaOnLoad = function () {
-        if (!window.hcaptcha || !hcaptchaWidgetEl) {
-          activateMathFallback();
-          return;
-        }
-        try {
-          hcaptchaLoaded = true;
-          clearTimeout(fallbackTimer);
-          hcaptchaWidgetId = window.hcaptcha.render(hcaptchaWidgetEl, {
-            sitekey,
-            theme: document.documentElement.classList.contains('night-theme') ? 'dark' : 'light',
-            callback: (token) => {
-              hcaptchaVerifiedToken = token || '';
-              if (captchaError) captchaError.textContent = '';
-            },
-            'expired-callback': () => {
-              hcaptchaVerifiedToken = '';
-            },
-            'error-callback': () => {
-              hcaptchaVerifiedToken = '';
-              activateMathFallback();
-            }
-          });
-        } catch {
-          activateMathFallback();
-        }
-      };
-
-      const hcScript = document.createElement('script');
-      hcScript.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=__cadpiHCaptchaOnLoad';
-      hcScript.async = true;
-      hcScript.defer = true;
-      hcScript.onerror = () => {
-        clearTimeout(fallbackTimer);
-        activateMathFallback();
-      };
-      document.head.appendChild(hcScript);
-    } else {
-      activateMathFallback();
     }
 
     // Field validation logic
@@ -563,22 +489,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function validateVerification() {
-      if (!usingMathFallback && window.hcaptcha && hcaptchaWidgetId !== null) {
-        const responseToken = hcaptchaVerifiedToken || window.hcaptcha.getResponse(hcaptchaWidgetId);
-        if (!responseToken) {
-          if (captchaError) {
-            captchaError.textContent = 'Please complete the human verification check (or switch to the math challenge).';
-          }
-          return false;
-        }
-        if (captchaError) captchaError.textContent = '';
-        return true;
+      if (mathFallbackEl) {
+        mathFallbackEl.hidden = false;
       }
-
-      // Math challenge fallback verification
-      activateMathFallback();
       const rawAns = mathAnswerInput ? mathAnswerInput.value.trim() : '';
-      const parsedAns = Number.parseInt(rawAns, 10);
+      const parsedAns = /^\d+$/.test(rawAns) ? Number.parseInt(rawAns, 10) : Number.NaN;
       if (!rawAns || Number.isNaN(parsedAns) || parsedAns !== mathExpectedAnswer) {
         if (captchaError) {
           captchaError.textContent = 'Please enter the correct sum for the security math check.';
@@ -609,8 +524,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!message) {
         securityStatusEl.textContent = '';
         securityStatusEl.className = 'form-security-status';
+        securityStatusEl.hidden = true;
         return;
       }
+      securityStatusEl.hidden = false;
       securityStatusEl.textContent = message;
       securityStatusEl.className = `form-security-status visible status-${type}`;
     }
@@ -744,12 +661,8 @@ document.addEventListener('DOMContentLoaded', () => {
         formData.delete('company_fax');
         formData.delete('botcheck');
         formData.delete('math_captcha_answer');
-
-        // Remove empty captcha response fields when math fallback is active so Web3Forms does not reject empty tokens
-        if (usingMathFallback) {
-          formData.delete('h-captcha-response');
-          formData.delete('g-recaptcha-response');
-        }
+        formData.delete('h-captcha-response');
+        formData.delete('g-recaptcha-response');
 
         fetch(assembleFormEndpoint(), {
           method: 'POST',
@@ -764,14 +677,6 @@ document.addEventListener('DOMContentLoaded', () => {
             form.reset();
             generateMathChallenge();
             formLoadedAt = Date.now();
-            if (!usingMathFallback && window.hcaptcha && hcaptchaWidgetId !== null) {
-              try {
-                window.hcaptcha.reset(hcaptchaWidgetId);
-                hcaptchaVerifiedToken = '';
-              } catch {
-                // Ignore reset error
-              }
-            }
           } else {
             setSecurityStatus(json.message || 'Something went wrong. Please try again or call (877) 255-1919.', 'error');
           }
@@ -796,7 +701,7 @@ document.addEventListener('DOMContentLoaded', () => {
           messageInput.focus();
         } else if (!isSMSValid && smsYes) {
           smsYes.focus();
-        } else if (!isCaptchaValid && usingMathFallback && mathAnswerInput) {
+        } else if (!isCaptchaValid && mathAnswerInput) {
           mathAnswerInput.focus();
         }
       }

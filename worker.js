@@ -2,6 +2,22 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // --- CANONICAL HOST & PROTOCOL ENFORCEMENT (HTTPS + non-www) ---
+    const hostname = url.hostname.toLowerCase();
+    const isProdHost =
+      hostname === 'cadprivateinvestigations.com' ||
+      hostname === 'www.cadprivateinvestigations.com';
+    if (
+      isProdHost &&
+      (url.protocol !== 'https:' || hostname === 'www.cadprivateinvestigations.com')
+    ) {
+      const canonicalUrl = new URL(request.url);
+      canonicalUrl.protocol = 'https:';
+      canonicalUrl.hostname = 'cadprivateinvestigations.com';
+      const status = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308;
+      return Response.redirect(canonicalUrl.toString(), status);
+    }
+
     // Security headers helper
     function applySecurityHeaders(headers) {
       headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
@@ -904,32 +920,70 @@ export default {
       "/locations/albany-private-investigator.html": "/locations/new-york/albany/",
       "/locations/hudson-valley-private-investigator.html": "/locations/new-york/hudson-valley/",
       "/locations/westchester-county-private-investigator.html": "/locations/new-york/westchester-county/",
+      "/locations/new-jersey-private-investigator.html": "/locations/new-jersey/",
+      "/locations/newark-private-investigator.html": "/locations/new-jersey/newark/",
+      "/locations/jersey-city-private-investigator.html": "/locations/new-jersey/jersey-city/",
+      "/locations/paterson-private-investigator.html": "/locations/new-jersey/paterson/",
+      "/locations/edison-private-investigator.html": "/locations/new-jersey/edison/",
+      "/locations/toms-river-private-investigator.html": "/locations/new-jersey/toms-river/",
+      "/locations/trenton-private-investigator.html": "/locations/new-jersey/trenton/",
+      "/locations/cherry-hill-private-investigator.html": "/locations/new-jersey/cherry-hill/",
+      "/locations/atlantic-city-private-investigator.html": "/locations/new-jersey/atlantic-city/",
+      "/locations/camden-private-investigator.html": "/locations/new-jersey/camden/",
+      "/locations/new-brunswick-private-investigator.html": "/locations/new-jersey/new-brunswick/",
       "/locations.html": "/locations/"
 };
 
-      if (LEGACY_LOCATION_REDIRECTS[url.pathname]) {
-        return Response.redirect(new URL(LEGACY_LOCATION_REDIRECTS[url.pathname], request.url).toString(), 301);
+      // Match legacy location URLs with .html, without .html, or with a trailing slash
+      const normalizedLegacyKey = url.pathname.replace(/\/+$/, '');
+      const legacyTarget =
+        LEGACY_LOCATION_REDIRECTS[normalizedLegacyKey] ||
+        LEGACY_LOCATION_REDIRECTS[normalizedLegacyKey + '.html'];
+      if (legacyTarget && legacyTarget !== url.pathname) {
+        return Response.redirect(new URL(legacyTarget + url.search, request.url).toString(), 301);
+      }
+
+      // 301 redirect .../index.html to .../
+      if (url.pathname.toLowerCase().endsWith('/index.html')) {
+        const dirPath = url.pathname.slice(0, -'index.html'.length) || '/';
+        return Response.redirect(new URL(dirPath + url.search, request.url).toString(), 301);
       }
 
       if (url.pathname.startsWith('/locations') && !url.pathname.endsWith('/') && !url.pathname.includes('.')) {
-        return Response.redirect(new URL(url.pathname + '/', request.url).toString(), 301);
+        return Response.redirect(new URL(url.pathname + '/' + url.search, request.url).toString(), 301);
       }
 
       let assetRequest = request;
-      const cleanPath = url.pathname.replace(/\/$/, '');
+      const cleanPath = url.pathname.replace(/\/+$/, '');
 
+      // 301 redirect legal route aliases to canonical /privacy-policy
       if (
         cleanPath === '/privacy' ||
         cleanPath === '/terms' ||
         cleanPath === '/terms-and-conditions'
       ) {
-        assetRequest = new Request(new URL('/privacy-policy', request.url), request);
+        return Response.redirect(new URL('/privacy-policy' + url.search, request.url).toString(), 301);
       }
 
-      // 301 redirect legacy /blog/<slug>.html URLs to clean /blog/<slug> canonicals
-      if (cleanPath.startsWith('/blog/') && cleanPath.toLowerCase().endsWith('.html')) {
+      // 301 redirect .html and trailing-slash variants of clean extensionless pages
+      if (
+        cleanPath === '/blog.html' ||
+        cleanPath === '/privacy-policy.html' ||
+        (cleanPath.startsWith('/services/') && cleanPath.toLowerCase().endsWith('.html')) ||
+        (cleanPath.startsWith('/blog/') && cleanPath.toLowerCase().endsWith('.html'))
+      ) {
         const targetUrl = new URL(cleanPath.slice(0, -5) + url.search, request.url);
         return Response.redirect(targetUrl.toString(), 301);
+      }
+
+      if (
+        url.pathname.endsWith('/') &&
+        (cleanPath === '/blog' ||
+          cleanPath === '/privacy-policy' ||
+          cleanPath.startsWith('/services/') ||
+          cleanPath.startsWith('/blog/'))
+      ) {
+        return Response.redirect(new URL(cleanPath + url.search, request.url).toString(), 301);
       }
 
       // If it's a blog post request, check dynamic KV posts first so edits/deletes apply to all dispatches
